@@ -1,9 +1,9 @@
 package server
 
 func (s *Server) routes() {
-	mux := s.mux
-	mux.HandleFunc("POST /users", s.handleCreateUser)
-	mux.HandleFunc("GET /users", s.handleListUsers)
-	mux.HandleFunc("GET /users/{id}", s.handleGetUserByID)
-	mux.HandleFunc("DELETE /users/{id}", s.handleDeleteUser)
+	router := s.router
+	router.POST("/users", s.handleCreateUser)
+	router.GET("/users", s.handleListUsers)
+	router.GET("/users/:id", s.handleGetUserByID)
+	router.DELETE("/users/:id", s.handleDeleteUser)
 }

@@ -1,22 +1,21 @@
 package server
 
 import (
-	"encoding/json"
 	"errors"
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	"github.com/kabirnayeem99/randomusergo/internal/model"
 	"github.com/kabirnayeem99/randomusergo/internal/store"
 	"github.com/kabirnayeem99/randomusergo/internal/validation"
 )
 
-func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
-	defer r.Body.Close()
+func (s *Server) handleCreateUser(c *gin.Context) {
 	u := model.User{}
-	err := json.NewDecoder(r.Body).Decode(&u)
+	err := c.ShouldBindJSON(&u)
 	if err != nil {
-		writeJSONError(w, http.StatusBadRequest, errorCodeBadRequest, "wrong user data.")
+		writeJSONError(c, http.StatusBadRequest, errorCodeBadRequest, "wrong user data.")
 		return
 	}
 	u.ID = uuid.NewString()
@@ -26,27 +25,27 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		var validationErr validation.ValidationError
 		switch {
 		case errors.As(err, &validationErr), errors.Is(err, store.ErrUserIDEmpty):
-			writeJSONError(w, http.StatusBadRequest, errorCodeValidationFailed, err.Error())
+			writeJSONError(c, http.StatusBadRequest, errorCodeValidationFailed, err.Error())
 		case errors.Is(err, store.ErrUserIDExists):
-			writeJSONError(w, http.StatusConflict, errorCodeConflict, err.Error())
+			writeJSONError(c, http.StatusConflict, errorCodeConflict, err.Error())
 		default:
-			writeJSONError(w, http.StatusInternalServerError, errorCodeInternal, err.Error())
+			writeJSONError(c, http.StatusInternalServerError, errorCodeInternal, err.Error())
 		}
 		return
 	}
 
-	writeJSONSuccess(w, http.StatusCreated, u)
+	writeJSONSuccess(c, http.StatusCreated, u)
 }
 
-func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleListUsers(c *gin.Context) {
 	users := s.Storage.ListUsers()
-	writeJSONSuccess(w, http.StatusOK, users)
+	writeJSONSuccess(c, http.StatusOK, users)
 }
 
-func (s *Server) handleGetUserByID(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+func (s *Server) handleGetUserByID(c *gin.Context) {
+	id := c.Param("id")
 	if id == "" {
-		writeJSONError(w, http.StatusBadRequest, errorCodeBadRequest, "ID is required.")
+		writeJSONError(c, http.StatusBadRequest, errorCodeBadRequest, "ID is required.")
 		return
 	}
 
@@ -55,21 +54,21 @@ func (s *Server) handleGetUserByID(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrUserNotFound):
-			writeJSONError(w, http.StatusNotFound, errorCodeUserNotFound, err.Error())
+			writeJSONError(c, http.StatusNotFound, errorCodeUserNotFound, err.Error())
 		default:
-			writeJSONError(w, http.StatusInternalServerError, errorCodeInternal, err.Error())
+			writeJSONError(c, http.StatusInternalServerError, errorCodeInternal, err.Error())
 		}
 		return
 	}
 
-	writeJSONSuccess(w, http.StatusOK, u)
+	writeJSONSuccess(c, http.StatusOK, u)
 }
 
-func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
+func (s *Server) handleDeleteUser(c *gin.Context) {
+	id := c.Param("id")
 
 	if id == "" {
-		writeJSONError(w, http.StatusBadRequest, errorCodeBadRequest, "ID is required.")
+		writeJSONError(c, http.StatusBadRequest, errorCodeBadRequest, "ID is required.")
 		return
 	}
 
@@ -78,9 +77,9 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrUserNotFound):
-			writeJSONError(w, http.StatusNotFound, errorCodeUserNotFound, err.Error())
+			writeJSONError(c, http.StatusNotFound, errorCodeUserNotFound, err.Error())
 		default:
-			writeJSONError(w, http.StatusInternalServerError, errorCodeInternal, err.Error())
+			writeJSONError(c, http.StatusInternalServerError, errorCodeInternal, err.Error())
 		}
 		return
 	}
@@ -89,12 +88,12 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		if errors.Is(err, store.ErrUserNotFound) {
-			writeJSONError(w, http.StatusNotFound, errorCodeUserNotFound, err.Error())
+			writeJSONError(c, http.StatusNotFound, errorCodeUserNotFound, err.Error())
 		} else {
-			writeJSONError(w, http.StatusInternalServerError, errorCodeInternal, err.Error())
+			writeJSONError(c, http.StatusInternalServerError, errorCodeInternal, err.Error())
 		}
 		return
 	}
 
-	writeJSONSuccess(w, http.StatusOK, u)
+	writeJSONSuccess(c, http.StatusOK, u)
 }

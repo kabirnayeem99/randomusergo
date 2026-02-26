@@ -1,9 +1,7 @@
 package server
 
 import (
-	"encoding/json"
-	"log/slog"
-	"net/http"
+	"github.com/gin-gonic/gin"
 )
 
 type responseStatus string
@@ -34,24 +32,15 @@ type apiResponse[T any] struct {
 	Error  *responseError `json:"error,omitempty"`
 }
 
-func writeJSON(w http.ResponseWriter, status int, v any) {
-	w.Header().Set("Content-Type", "application/json; charset=utf-8")
-	w.WriteHeader(status)
-
-	if err := json.NewEncoder(w).Encode(v); err != nil {
-		slog.Error("failed to encode json", "err", err)
-	}
-}
-
-func writeJSONSuccess[T any](w http.ResponseWriter, status int, data T) {
-	writeJSON(w, status, apiResponse[T]{
+func writeJSONSuccess[T any](c *gin.Context, status int, data T) {
+	c.JSON(status, apiResponse[T]{
 		Status: responseStatusSuccess,
 		Data:   &data,
 	})
 }
 
-func writeJSONError(w http.ResponseWriter, status int, code errorCode, msg string) {
-	writeJSON(w, status, apiResponse[struct{}]{
+func writeJSONError(c *gin.Context, status int, code errorCode, msg string) {
+	c.JSON(status, apiResponse[struct{}]{
 		Status: responseStatusError,
 		Error: &responseError{
 			Code:    code,

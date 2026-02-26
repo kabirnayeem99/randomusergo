@@ -4,30 +4,32 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/gin-gonic/gin"
 	"github.com/kabirnayeem99/randomusergo/internal/store"
 )
 
 type Server struct {
 	Storage *store.Storage
 	Addr    string
-	mux     *http.ServeMux
+	router  *gin.Engine
 	httpSrv *http.Server
 }
 
 func NewServer(addr string) *Server {
 	str := store.NewStorage()
-	mux := http.NewServeMux()
+	router := gin.New()
+	router.Use(gin.Logger(), gin.Recovery())
 	s := &Server{
 		Addr:    addr,
 		Storage: str,
-		mux:     mux,
+		router:  router,
 	}
 
 	s.routes()
 
 	s.httpSrv = &http.Server{
 		Addr:    s.Addr,
-		Handler: s.mux,
+		Handler: s.router,
 	}
 
 	return s
