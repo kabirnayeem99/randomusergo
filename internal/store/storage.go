@@ -44,22 +44,19 @@ func (s *Storage) AddUser(u model.User) error {
 	return nil
 }
 
-func (s *Storage) ListUsers() ([]model.User, error) {
+func (s *Storage) ListUsers() []model.User {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
 	users := make([]model.User, len(s.users))
 	copy(users, s.users)
-	return users, nil
+	return users
 }
 
 func (s *Storage) GetUserByID(id string) (model.User, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
-	if len(s.users) == 0 {
-		return model.User{}, ErrUserListEmpty
-	}
 	for _, u := range s.users {
 		if u.ID == id {
 			return u, nil

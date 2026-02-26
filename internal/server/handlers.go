@@ -39,13 +39,7 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
-	users, err := s.Storage.ListUsers()
-
-	if err != nil {
-		writeJSONError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-
+	users := s.Storage.ListUsers()
 	writeJSON(w, http.StatusOK, users)
 }
 
@@ -60,7 +54,7 @@ func (s *Server) handleGetUserByID(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		switch {
-		case errors.Is(err, store.ErrUserNotFound), errors.Is(err, store.ErrUserListEmpty):
+		case errors.Is(err, store.ErrUserNotFound):
 			writeJSONError(w, http.StatusNotFound, err.Error())
 		default:
 			writeJSONError(w, http.StatusInternalServerError, err.Error())
@@ -83,7 +77,7 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		switch {
-		case errors.Is(err, store.ErrUserNotFound), errors.Is(err, store.ErrUserListEmpty):
+		case errors.Is(err, store.ErrUserNotFound):
 			writeJSONError(w, http.StatusNotFound, err.Error())
 		default:
 			writeJSONError(w, http.StatusInternalServerError, err.Error())
