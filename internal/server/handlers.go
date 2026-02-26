@@ -24,8 +24,56 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusCreated, u)
 }
-func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request)   {
-	
+
+func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
+	users, err := s.Storage.ListUsers()
+
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	writeJSON(w, http.StatusOK, users)
 }
-func (s *Server) handleGetUserByID(w http.ResponseWriter, r *http.Request) {}
-func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request)  {}
+
+func (s *Server) handleGetUserByID(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+	if id == "" {
+		writeJSONError(w, http.StatusBadRequest, "ID is required.")
+		return
+	}
+
+	u, err := s.Storage.GetUserByID(id)
+
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	writeJSON(w, http.StatusOK, u)
+}
+
+func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
+	id := r.PathValue("id")
+
+	if id == "" {
+		writeJSONError(w, http.StatusBadRequest, "ID is required.")
+		return
+	}
+
+	u, err := s.Storage.GetUserByID(id)
+
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	err = s.Storage.DeleteUserByID(id)
+
+	if err != nil {
+		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+
+	writeJSON(w, http.StatusOK, u)
+}

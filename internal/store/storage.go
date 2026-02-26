@@ -2,16 +2,20 @@ package store
 
 import (
 	"fmt"
+	"sync"
 
 	"github.com/kabirnayeem99/randomusergo/internal/model"
 )
 
 type Storage struct {
+	mu    sync.RWMutex
 	users []model.User
 }
 
 func NewStorage() *Storage {
-	return &Storage{}
+	return &Storage{
+		users: model.GenerateMockUsers(10),
+	}
 }
 
 func (s *Storage) AddUser(u model.User) error {
@@ -19,16 +23,26 @@ func (s *Storage) AddUser(u model.User) error {
 	if err != nil {
 		return fmt.Errorf("failed to validate user: %w", err)
 	}
-	users := append(s.users, u)
-	s.users = users
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.users = append(s.users, u)
 	return nil
 }
 
 func (s *Storage) ListUsers() ([]model.User, error) {
-	return s.users, nil
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
+	users := make([]model.User, len(s.users))
+	copy(users, s.users)
+	return users, nil
 }
 
 func (s *Storage) GetUserByID(id string) (model.User, error) {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+
 	if len(s.users) == 0 {
 		return model.User{}, ErrUserListEmpty
 	}
@@ -41,6 +55,9 @@ func (s *Storage) GetUserByID(id string) (model.User, error) {
 }
 
 func (s *Storage) DeleteUserByID(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
 	for i, u := range s.users {
 		if u.ID == id {
 			s.users = append(s.users[:i], s.users[i+1:]...)
