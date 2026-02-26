@@ -2,9 +2,13 @@ package server
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
 
+	"github.com/google/uuid"
 	"github.com/kabirnayeem99/randomusergo/internal/model"
+	"github.com/kabirnayeem99/randomusergo/internal/store"
+	"github.com/kabirnayeem99/randomusergo/internal/validation"
 )
 
 func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
@@ -15,10 +19,19 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadRequest, "wrong user data.")
 		return
 	}
+	u.ID = uuid.NewString()
 
 	err = s.Storage.AddUser(u)
 	if err != nil {
-		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		var validationErr validation.ValidationError
+		switch {
+		case errors.As(err, &validationErr), errors.Is(err, store.ErrUserIDEmpty):
+			writeJSONError(w, http.StatusBadRequest, err.Error())
+		case errors.Is(err, store.ErrUserIDExists):
+			writeJSONError(w, http.StatusConflict, err.Error())
+		default:
+			writeJSONError(w, http.StatusInternalServerError, err.Error())
+		}
 		return
 	}
 
@@ -46,7 +59,12 @@ func (s *Server) handleGetUserByID(w http.ResponseWriter, r *http.Request) {
 	u, err := s.Storage.GetUserByID(id)
 
 	if err != nil {
-		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		switch {
+		case errors.Is(err, store.ErrUserNotFound), errors.Is(err, store.ErrUserListEmpty):
+			writeJSONError(w, http.StatusNotFound, err.Error())
+		default:
+			writeJSONError(w, http.StatusInternalServerError, err.Error())
+		}
 		return
 	}
 
@@ -64,14 +82,23 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 	u, err := s.Storage.GetUserByID(id)
 
 	if err != nil {
-		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		switch {
+		case errors.Is(err, store.ErrUserNotFound), errors.Is(err, store.ErrUserListEmpty):
+			writeJSONError(w, http.StatusNotFound, err.Error())
+		default:
+			writeJSONError(w, http.StatusInternalServerError, err.Error())
+		}
 		return
 	}
 
 	err = s.Storage.DeleteUserByID(id)
 
 	if err != nil {
-		writeJSONError(w, http.StatusInternalServerError, err.Error())
+		if errors.Is(err, store.ErrUserNotFound) {
+			writeJSONError(w, http.StatusNotFound, err.Error())
+		} else {
+			writeJSONError(w, http.StatusInternalServerError, err.Error())
+		}
 		return
 	}
 

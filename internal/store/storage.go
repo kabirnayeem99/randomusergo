@@ -2,6 +2,7 @@ package store
 
 import (
 	"fmt"
+	"strings"
 	"sync"
 
 	"github.com/kabirnayeem99/randomusergo/internal/model"
@@ -24,8 +25,21 @@ func (s *Storage) AddUser(u model.User) error {
 		return fmt.Errorf("failed to validate user: %w", err)
 	}
 
+	id := strings.TrimSpace(u.ID)
+	if id == "" {
+		return ErrUserIDEmpty
+	}
+	u.ID = id
+
 	s.mu.Lock()
 	defer s.mu.Unlock()
+
+	for _, existing := range s.users {
+		if existing.ID == id {
+			return ErrUserIDExists
+		}
+	}
+
 	s.users = append(s.users, u)
 	return nil
 }
