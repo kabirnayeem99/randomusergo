@@ -16,7 +16,7 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 	u := model.User{}
 	err := json.NewDecoder(r.Body).Decode(&u)
 	if err != nil {
-		writeJSONError(w, http.StatusBadRequest, "wrong user data.")
+		writeJSONError(w, http.StatusBadRequest, errorCodeBadRequest, "wrong user data.")
 		return
 	}
 	u.ID = uuid.NewString()
@@ -26,27 +26,27 @@ func (s *Server) handleCreateUser(w http.ResponseWriter, r *http.Request) {
 		var validationErr validation.ValidationError
 		switch {
 		case errors.As(err, &validationErr), errors.Is(err, store.ErrUserIDEmpty):
-			writeJSONError(w, http.StatusBadRequest, err.Error())
+			writeJSONError(w, http.StatusBadRequest, errorCodeValidationFailed, err.Error())
 		case errors.Is(err, store.ErrUserIDExists):
-			writeJSONError(w, http.StatusConflict, err.Error())
+			writeJSONError(w, http.StatusConflict, errorCodeConflict, err.Error())
 		default:
-			writeJSONError(w, http.StatusInternalServerError, err.Error())
+			writeJSONError(w, http.StatusInternalServerError, errorCodeInternal, err.Error())
 		}
 		return
 	}
 
-	writeJSON(w, http.StatusCreated, u)
+	writeJSONSuccess(w, http.StatusCreated, u)
 }
 
 func (s *Server) handleListUsers(w http.ResponseWriter, r *http.Request) {
 	users := s.Storage.ListUsers()
-	writeJSON(w, http.StatusOK, users)
+	writeJSONSuccess(w, http.StatusOK, users)
 }
 
 func (s *Server) handleGetUserByID(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 	if id == "" {
-		writeJSONError(w, http.StatusBadRequest, "ID is required.")
+		writeJSONError(w, http.StatusBadRequest, errorCodeBadRequest, "ID is required.")
 		return
 	}
 
@@ -55,21 +55,21 @@ func (s *Server) handleGetUserByID(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrUserNotFound):
-			writeJSONError(w, http.StatusNotFound, err.Error())
+			writeJSONError(w, http.StatusNotFound, errorCodeUserNotFound, err.Error())
 		default:
-			writeJSONError(w, http.StatusInternalServerError, err.Error())
+			writeJSONError(w, http.StatusInternalServerError, errorCodeInternal, err.Error())
 		}
 		return
 	}
 
-	writeJSON(w, http.StatusOK, u)
+	writeJSONSuccess(w, http.StatusOK, u)
 }
 
 func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 	id := r.PathValue("id")
 
 	if id == "" {
-		writeJSONError(w, http.StatusBadRequest, "ID is required.")
+		writeJSONError(w, http.StatusBadRequest, errorCodeBadRequest, "ID is required.")
 		return
 	}
 
@@ -78,9 +78,9 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		switch {
 		case errors.Is(err, store.ErrUserNotFound):
-			writeJSONError(w, http.StatusNotFound, err.Error())
+			writeJSONError(w, http.StatusNotFound, errorCodeUserNotFound, err.Error())
 		default:
-			writeJSONError(w, http.StatusInternalServerError, err.Error())
+			writeJSONError(w, http.StatusInternalServerError, errorCodeInternal, err.Error())
 		}
 		return
 	}
@@ -89,12 +89,12 @@ func (s *Server) handleDeleteUser(w http.ResponseWriter, r *http.Request) {
 
 	if err != nil {
 		if errors.Is(err, store.ErrUserNotFound) {
-			writeJSONError(w, http.StatusNotFound, err.Error())
+			writeJSONError(w, http.StatusNotFound, errorCodeUserNotFound, err.Error())
 		} else {
-			writeJSONError(w, http.StatusInternalServerError, err.Error())
+			writeJSONError(w, http.StatusInternalServerError, errorCodeInternal, err.Error())
 		}
 		return
 	}
 
-	writeJSON(w, http.StatusOK, u)
+	writeJSONSuccess(w, http.StatusOK, u)
 }
